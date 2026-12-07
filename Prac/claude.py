@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain.tools import tool
+from langchain.messages import HumanMessage
 
 load_dotenv()
 
@@ -36,7 +37,7 @@ def send_email_tool(to:str, subject:str, body:str)->str:
     """
     Send an email.
     """
-    SENT.append({{"to":to, "subject":subject, "body":body}})
+    SENT.append({"to":to, "subject":subject, "body":body})
     return f"Sent email to {to} with subject '{subject}' and body '{body}'"
 
 @tool
@@ -46,3 +47,11 @@ def kb(query:str)->str:
     """
     hits = [text for key,text in kb.items() if key in query]
     return "\n".join(hits) if hits else "NO MATCH FOUND"
+
+model = create_agent(
+    model="mistral-medium-latest",
+    tools=[read_email_tool, send_email_tool, kb],
+    system_prompt="You are a useful agent"
+)
+response = model.invoke({"messages":[HumanMessage(content="Tell me about quantum entanglement.")]})
+print(response["messages"][-1].content)
